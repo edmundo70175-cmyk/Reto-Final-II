@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Calculadora de Triángulos</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  margin: 0;
+  overflow-x: hidden;
+}
+
+/* FONDO ANIMADO */
+body::before {
+  content: "";
+  position: fixed;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle at 30% 30%, #3a3b3c, transparent 40%),
+              radial-gradient(circle at 70% 70%, #242526, transparent 40%),
+              radial-gradient(circle at 50% 50%, #1877f2, transparent 30%);
+  animation: fondo 20s linear infinite;
+  z-index: -1;
+}
+
+@keyframes fondo {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.container {
+  background: rgba(36, 37, 38, 0.9);
+  padding: 20px;
+  margin: 40px auto;
+  width: 420px;
+  border-radius: 15px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+  color: white;
+}
+
+input {
+  margin: 5px;
+  padding: 10px;
+  width: 90px;
+  border-radius: 8px;
+  border: none;
+}
+
+button {
+  margin: 10px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+button:first-of-type {
+  background: #1877f2;
+  color: white;
+}
+
+button:last-of-type {
+  background: #3a3b3c;
+  color: white;
+}
+
+.result {
+  margin-top: 15px;
+}
+
+canvas {
+  margin-top: 15px;
+  background: #18191a;
+  border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h2>Calculadora de Triángulos</h2>
+
+<input type="number" id="a" placeholder="Lado a">
+<input type="number" id="b" placeholder="Lado b">
+<input type="number" id="c" placeholder="Lado c"><br>
+
+<button onclick="calcular()">Calcular</button>
+<button onclick="limpiar()">Limpiar</button>
+
+<div class="result" id="resultado">Ingresa datos válidos</div>
+
+<canvas id="canvas" width="300" height="250"></canvas>
+</div>
+
+<script>
+function calcular() {
+  let a = parseFloat(document.getElementById("a").value);
+  let b = parseFloat(document.getElementById("b").value);
+  let c = parseFloat(document.getElementById("c").value);
+  let resultado = document.getElementById("resultado");
+
+  if (a && b && c) {
+
+    if (a + b <= c || a + c <= b || b + c <= a) {
+      resultado.innerHTML = "❌ No es un triángulo válido";
+      return;
+    }
+
+    let Aang = Math.acos((b*b + c*c - a*a) / (2*b*c)) * (180/Math.PI);
+    let Bang = Math.acos((a*a + c*c - b*b) / (2*a*c)) * (180/Math.PI);
+    let Cang = 180 - Aang - Bang;
+
+    let perimetro = a + b + c;
+    let s = perimetro / 2;
+    let area = Math.sqrt(s*(s-a)*(s-b)*(s-c));
+
+    resultado.innerHTML = `
+    Ángulo A: ${Aang.toFixed(2)}° <br>
+    Ángulo B: ${Bang.toFixed(2)}° <br>
+    Ángulo C: ${Cang.toFixed(2)}° <br><br>
+    Área: ${area.toFixed(2)} <br>
+    Perímetro: ${perimetro.toFixed(2)}
+    `;
+
+    dibujarTrianguloAnimado(a, b, c);
+
+  } else {
+    resultado.innerHTML = "⚠️ Ingresa los 3 lados";
+  }
+}
+
+function dibujarTrianguloAnimado(a, b, c) {
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  let escala = 200 / Math.max(a, b, c);
+
+  let A = {x: 50, y: 200};
+  let B = {x: 50 + c * escala, y: 200};
+
+  let xC = (b*b + c*c - a*a) / (2*c);
+  let yC = Math.sqrt(b*b - xC*xC);
+
+  let C = {
+    x: 50 + xC * escala,
+    y: 200 - yC * escala
+  };
+
+  // puntos del triángulo
+  let puntos = [A, B, C, A];
+
+  let i = 0;
+  ctx.strokeStyle = "#1877f2";
+  ctx.lineWidth = 2;
+
+  function animar() {
+    if (i >= puntos.length - 1) {
+      dibujarEtiquetas(A, B, C);
+      return;
+    }
+
+    let inicio = puntos[i];
+    let fin = puntos[i + 1];
+
+    let progreso = 0;
+
+    function trazar() {
+      if (progreso <= 1) {
+        let x = inicio.x + (fin.x - inicio.x) * progreso;
+        let y = inicio.y + (fin.y - inicio.y) * progreso;
+
+        ctx.beginPath();
+        ctx.moveTo(inicio.x, inicio.y);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+
+        progreso += 0.05;
+        requestAnimationFrame(trazar);
+      } else {
+        i++;
+        animar();
+      }
+    }
+
+    trazar();
+  }
+
+  animar();
+}
+
+function dibujarEtiquetas(A, B, C) {
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "white";
+  ctx.font = "14px Arial";
+
+  // etiquetas en lados
+  ctx.fillText("c", (A.x + B.x)/2, (A.y + B.y)/2 + 15);
+  ctx.fillText("a", (B.x + C.x)/2, (B.y + C.y)/2);
+  ctx.fillText("b", (A.x + C.x)/2 - 10, (A.y + C.y)/2);
+}
+
+function limpiar() {
+  document.getElementById("a").value = "";
+  document.getElementById("b").value = "";
+  document.getElementById("c").value = "";
+  document.getElementById("resultado").innerHTML = "Ingresa datos válidos";
+
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+</script>
+
+</body>
+</html>
